@@ -7,11 +7,13 @@ Roteiro campo a campo para o Painel de controle do desenvolvedor da Chrome Web S
 - E-mail de contato (público no item): **contato@dellanio.com** — precisa estar verificado
   para o item poder ser publicado (o painel pede isso em Settings → Profile → "Verify email
   address"; o link chega por e-mail e expira em 1 hora).
-- Pacote: `npm run package:chrome` → `dist/memory-bridge-1.1.2-chrome.zip`
-  (no ar: 1.1.1, com consentimento; 1.1.2 acrescenta os idiomas **fr** e **zh_CN**)
+- Pacote: `npm run package:chrome` → `dist/memory-bridge-1.1.3-chrome.zip`
+  (no ar: 1.1.1, com consentimento; 1.1.2 acrescenta os idiomas **fr** e **zh_CN**;
+  a 1.1.3 corrige os layouts do Claude — chat clássico e Claude Duet)
 - Item criado no painel: **Memory Bridge for Mem0**, ID `jabbichbmfjhbmpijkpinflnijffkgpe`
   (criado no primeiro upload; a 1.1.0 foi o rascunho inicial, a 1.1.1 é a versão publicada com o
-  consentimento de política de dados, e a 1.1.2 acrescenta os idiomas).
+  consentimento de política de dados, a 1.1.2 acrescenta os idiomas e a 1.1.3 corrige o adapter
+  do Claude).
 - Listagem pública: https://chromewebstore.google.com/detail/memory-bridge-for-mem0/jabbichbmfjhbmpijkpinflnijffkgpe
 - Código: **o mesmo** da loja do Edge (`src/`, `icons/`, `_locales/`). A única diferença
   de manifesto é `minimum_chrome_version: "106"` (ver `scripts/package.mjs --chrome`).
@@ -37,6 +39,13 @@ Roteiro campo a campo para o Painel de controle do desenvolvedor da Chrome Web S
   cria as listagens localizada em francês e em chinês simplificado. Status no painel:
   **Pending review** (a 1.1.1 continua no ar até a aprovação; a publicação é automática
   depois dela, porque a opção "publish automatically after review" ficou marcada).
+- **1.1.3 PREPARADA** (06/12/2026): corrige o adapter do Claude, que parou de ler as mensagens
+  depois que o site mudou (o papel saiu da linha da transcrição, a resposta passou a vir em
+  blocos `.standard-markdown` e o **Claude Duet** — `https://claude.ai/duet` — usa um DOM
+  totalmente diferente). Validada com conta logada: `tests/e2e-claude.mjs` passa 8/8 no chat
+  clássico e 8/8 no Duet, e a gravação no Mem0 fecha com `status: ok`.
+  **O Chrome não aceita novo upload enquanto uma versão está em revisão**: submeter a 1.1.3
+  só é possível depois que a 1.1.2 for aprovada (ou se a 1.1.2 for cancelada).
 - Item: **Memory Bridge for Mem0** — ID `jabbichbmfjhbmpijkpinflnijffkgpe`.
 - Listagem pública: https://chromewebstore.google.com/detail/memory-bridge-for-mem0/jabbichbmfjhbmpijkpinflnijffkgpe
 - Evidência de que está instalável (o endpoint de atualização do Chrome devolve o pacote):
@@ -49,9 +58,10 @@ Roteiro campo a campo para o Painel de controle do desenvolvedor da Chrome Web S
   Website content** e as 3 declarações de uso limitado.
 - Contato público: `contato@dellanio.com` (verificado — o link foi confirmado em 12/11/2026).
 - Pacote no ar: **1.1.1** (17 arquivos, `minimum_chrome_version: 106`).
-- **Próxima versão preparada: 1.1.2** (19 arquivos — os mesmos + `_locales/fr` e
-  `_locales/zh_CN`) → `dist/memory-bridge-1.1.2-chrome.zip`. Ela traz os quatro idiomas
-  (en, pt_BR, fr, zh_CN) e precisa de uma nova revisão do Google para entrar no ar.
+- **Próxima versão preparada: 1.1.3** (19 arquivos — os mesmos + `_locales/fr` e
+  `_locales/zh_CN`) → `dist/memory-bridge-1.1.3-chrome.zip`. Ela traz os quatro idiomas
+  (en, pt_BR, fr, zh_CN) e a correção do adapter do Claude, e precisa de uma nova revisão
+  do Google para entrar no ar (a 1.1.3 só pode ser submetida depois que a 1.1.2 sair de revisão).
 - Listagem en-US: título e summary vêm do pacote; descrição (1.607 caracteres), categoria
   **Workflow & Planning**, ícone 128×128 (sem alfa), 2 capturas 1280×800 (localizadas e
   globais), tiles 440×280 e 1400×560, homepage `dellanio.com`, suporte
@@ -290,7 +300,7 @@ listagem em outro idioma — **não** é preciso criar outro item.
 3. Subir as **capturas localizadas** (é obrigatório pelo menos uma por listagem —
    "Localized screenshots: At least one is required").
 4. **Save draft**.
-5. **Package** → *Upload new package* → `dist/memory-bridge-1.1.2-chrome.zip` → *Submit for
+5. **Package** → *Upload new package* → `dist/memory-bridge-1.1.3-chrome.zip` → *Submit for
    review*.
 
 O texto completo de cada idioma está nas seções "Listagem" acima.

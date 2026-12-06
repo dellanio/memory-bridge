@@ -56,6 +56,69 @@
   const stopButton = () => document.querySelector('[data-testid="stop-button"]')
     || [...document.querySelectorAll("button[aria-label]")].find((b) => STOP_RE.test(b.getAttribute("aria-label").trim()));
 
+  // ---------- Claude: chat clássico (https://claude.ai/chat/<uuid>) ----------
+  // DOM verificado na conta logada em 06/12/2026 (o layout mudou desde 11/11/2026):
+  //   linha da troca: [data-testid="transcript-row"] (div.shell-turn)
+  //   papel: data-perf-row="human"|"assistant" — em 06/12 o atributo saiu da linha e ficou
+  //          no <article class="group/message-row"> dentro dela (na versão antiga estava na linha)
+  //   texto do usuário: [data-testid="user-message"]
+  //   texto do Claude: [data-perf-reply-text] (layout antigo) ou os blocos .standard-markdown
+  //          (layout novo: o raciocínio e a resposta em blocos separados, todos os blocos contam)
+  // A transcrição é virtualizada: só ~5 linhas ficam montadas por vez (o total está em
+  // aria-setsize do article dentro da linha). Por isso o que vale é a última troca montada.
+  // Os <h3 class="sr-only"> ("Você disse:", "O Claude respondeu:") ficam fora dos nós lidos
+  // acima, mas o rótulo é removido assim mesmo, por segurança.
+  const CLASSIC_ROW = '[data-testid="transcript-row"]';
+  function classicRole(row) {
+    const v = row.getAttribute("data-perf-row")
+      || (row.querySelector("[data-perf-row]") || {}).getAttribute?.("data-perf-row");
+    if (v === "human") return "user";
+    if (v === "assistant") return "assistant";
+    // sem o atributo: deduz pelo conteúdo (o usuário tem user-message, o Claude tem a resposta)
+    if (row.querySelector('[data-testid="user-message"]')) return "user";
+    if (row.querySelector('[data-testid="assistant-message"], .standard-markdown')) return "assistant";
+    return null;
+  }
+  function classicText(row) {
+    const t = row.querySelector("[data-perf-reply-text]");
+    if (t) return txt(t).replace(LABEL_RE, "").trim();
+    // layout novo: o raciocínio e a resposta são blocos separados — todos contam
+    const md = [...row.querySelectorAll(".standard-markdown")].map((e) => txt(e)).filter(Boolean);
+    if (md.length) return md.join("\n\n").replace(LABEL_RE, "").trim();
+    const p = row.querySelector('[data-testid="assistant-message"] .prose');
+    return p ? txt(p).replace(LABEL_RE, "").trim() : "";
+  }
+
+  // ---------- Claude Duet (https://claude.ai/duet) ----------
+  // Workspace com agentes (research preview), não o chat. Cada mensagem é um
+  // <div role="article"> dentro de [data-testid="messages-thread"]; o papel vem de
+  // [data-side="user"|"agent"] e o texto de [data-row-bubble] (o horário fica em
+  // [data-bubble-time], fora da bolha). A linha de "respostas prontas"
+  // (data-row-gap="close", data-push-cause="answers") não tem [data-side] e fica de fora.
+  const DUET_THREAD = '[data-testid="messages-thread"]';
+  function duetTurns(root) {
+    const all = [...root.querySelectorAll('[role="article"]')];
+    return all
+      // só a linha mais externa: o Duet aninha articles (respostas prontas) dentro da mensagem
+      .filter((el) => !all.some((o) => o !== el && o.contains(el)))
+      .map((el) => {
+        const side = el.querySelector("[data-side]");
+        const s = side ? side.getAttribute("data-side") : null;
+        return { el, role: s === "user" ? "user" : s === "agent" ? "assistant" : null };
+      })
+      .filter((t) => t.role);
+  }
+  const duetText = (el) => txt(el.querySelector("[data-row-bubble]") || el).replace(LABEL_RE, "").trim();
+  function duetLastExchange(turns) {
+    let u = -1;
+    for (let i = turns.length - 1; i >= 0; i--) if (turns[i].role === "user") { u = i; break; }
+    if (u < 0) return null;
+    // no Duet o agente pode responder em várias mensagens seguidas
+    const parts = turns.slice(u + 1).filter((t) => t.role === "assistant").map((t) => duetText(t.el)).filter(Boolean);
+    if (!parts.length) return null;   // a pergunta ainda não foi respondida
+    return { user: duetText(turns[u].el), assistant: parts.join("\n\n") };
+  }
+
   const ADAPTERS = {
     chatgpt: {
       match: /(^|\.)chatgpt\.com$|(^|\.)chat\.openai\.com$/,
@@ -121,21 +184,31 @@
         return { user: txt(q).replace(LABEL_RE, ""), assistant: txt(r).replace(LABEL_RE, "") };
       },
     },
-    // Claude (claude.ai). DOM verificado na conta logada em 11/11/2026:
-    //   linha da troca: [data-testid="transcript-row"] com data-perf-row="human"|"assistant"
-    //   texto do usuário: [data-testid="user-message"]
-    //   texto do Claude: [data-perf-reply-text] (dentro de .standard-markdown)
-    // A transcrição é virtualizada: só ~4 linhas ficam montadas por vez (o total está em
-    // aria-setsize do article dentro da linha). Por isso o que vale é a última troca montada.
-    // Os <h3 class="sr-only"> ("Você disse:", "Claude respondeu:") ficam fora dos nós lidos
-    // acima, mas o rótulo é removido assim mesmo, por segurança.
+    // Claude (claude.ai). Dois layouts convivem:
+    //
+    // (a) Chat clássico — https://claude.ai/chat/<uuid> (DOM verificado em 06/12/2026):
+    //   linha: [data-testid="transcript-row"]; papel em [data-perf-row] (human|assistant),
+    //   dentro da linha ou no <article> interno; texto do usuário em [data-testid="user-message"];
+    //   texto do Claude em [data-perf-reply-text] (layout antigo) ou nos blocos
+    //   .standard-markdown (layout novo). A transcrição é virtualizada: só a última troca
+    //   montada é lida. Ver classicRole/classicText acima.
+    //
+    // (b) Claude Duet — https://claude.ai/duet (research preview, verificado em 06/12/2026):
+    //   workspace com agentes. Cada mensagem é um <div role="article"> dentro de
+    //   [data-testid="messages-thread"]; papel por [data-side="user"|"agent"], texto por
+    //   [data-row-bubble]. O Duet não expõe id de conversa (a URL é só /duet), então a chave
+    //   de dedupe cai para o texto — ok, porque a chave inclui site+usuário+resposta.
     claude: {
       match: /(^|\.)claude\.ai$/,
-      // a URL da conversa é https://claude.ai/chat/<uuid>
+      // a URL da conversa é https://claude.ai/chat/<uuid> (no Duet não existe id)
       conversationId: () => (location.pathname.match(/\/chat\/([\w-]+)/) || [])[1] || null,
-      turns: () => [...document.querySelectorAll('[data-testid="transcript-row"]')].map((el) => ({
-        el, role: el.getAttribute("data-perf-row") === "human" ? "user" : "assistant",
-      })),
+      turns() {
+        const duet = document.querySelector(DUET_THREAD);
+        if (duet) return duetTurns(duet);
+        return [...document.querySelectorAll(CLASSIC_ROW)]
+          .map((el) => ({ el, role: classicRole(el) }))
+          .filter((t) => t.role);
+      },
       generating() {
         // o Claude marca a mensagem em voo; mais confiável que o aria-label (traduzido)
         if (document.querySelector('[data-testid="assistant-message"][data-is-streaming="true"]')) return "streaming";
@@ -144,15 +217,18 @@
         return s ? "botão " + s.getAttribute("aria-label") : "";
       },
       lastExchange() {
-        const rows = [...document.querySelectorAll('[data-testid="transcript-row"]')];
-        const u = last(rows.filter((r) => r.getAttribute("data-perf-row") === "human"));
-        const a = last(rows.filter((r) => r.getAttribute("data-perf-row") === "assistant"));
+        const duet = document.querySelector(DUET_THREAD);
+        if (duet) return duetLastExchange(duetTurns(duet));
+        const rows = [...document.querySelectorAll(CLASSIC_ROW)]
+          .map((el) => ({ el, role: classicRole(el) }))
+          .filter((t) => t.role);
+        const u = last(rows.filter((r) => r.role === "user"));
+        const a = last(rows.filter((r) => r.role === "assistant"));
         if (!u || !a) return null;
-        const uel = u.querySelector('[data-testid="user-message"]');
-        const ael = a.querySelector("[data-perf-reply-text]") || a.querySelector(".standard-markdown")
-          || a.querySelector('[data-testid="assistant-message"] .prose');
+        const uel = u.el.querySelector('[data-testid="user-message"]');
+        const ael = classicText(a.el);
         if (!uel || !ael) return null;
-        return { user: txt(uel).replace(LABEL_RE, ""), assistant: txt(ael).replace(LABEL_RE, "") };
+        return { user: txt(uel).replace(LABEL_RE, ""), assistant: ael };
       },
     },
   };
@@ -305,9 +381,13 @@
       settings: settings ? { enabled: settings.enabled, mode: settings.mode, site: settings.sites[site], userId: !!settings.userId } : null,
       turns: turns.length, roles: turns.slice(-6).map((x) => x.role).join(","),
       // no Claude a transcrição é virtualizada: "turns" é só a janela montada
+      // (no chat clássico o total vem do aria-setsize do article; no Duet, do article da thread)
       totalMsgs: site === "claude"
-        ? (document.querySelector('[data-testid="transcript-row"] [role="article"]')?.getAttribute("aria-setsize") || null)
+        ? (document.querySelector('[data-testid="transcript-row"] [role="article"]')?.getAttribute("aria-setsize")
+          || document.querySelector('[data-testid="messages-thread"] [role="article"]')?.getAttribute("aria-setsize") || null)
         : null,
+      // qual layout do Claude está em uso: "chat" (/chat/<uuid>) ou "duet" (/duet)
+      layout: site === "claude" ? (document.querySelector('[data-testid="messages-thread"]') ? "duet" : "chat") : "",
       legacyRoles: document.querySelectorAll("[data-message-author-role]").length,
       newRoles: document.querySelectorAll("[data-message-role]").length,
       dataTurn: document.querySelectorAll("[data-turn]").length,

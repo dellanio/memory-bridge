@@ -81,7 +81,9 @@ try {
   const url = await P.evaluate("location.href");
   const loggedIn = await P.evaluate(`(() => {
     if (location.pathname.startsWith('/login') || location.pathname.startsWith('/logout')) return false;
-    return !!document.querySelector('[data-testid="chat-input"], [data-testid="transcript-row"], nav a[href*="/chat/"]');
+    // chat clássico: [data-testid="chat-input"] / [data-testid="transcript-row"] / links /chat/
+    // Claude Duet (/duet): workspace com agentes -> [data-testid="messages-thread"]
+    return !!document.querySelector('[data-testid="chat-input"], [data-testid="transcript-row"], [data-testid="messages-thread"], nav a[href*="/chat/"]');
   })()`);
   if (!loggedIn) {
     const challenged = await P.evaluate(`!!document.querySelector('iframe[src*="challenges.cloudflare.com"], #challenge-form, [data-translate="checking_browser"]')`);
@@ -119,7 +121,10 @@ try {
 
   if (d && d.userChars > 0 && d.assistantChars > 0) {
     check(true, `adapter leu a última troca (usuário ${d.userChars} chars, resposta ${d.assistantChars} chars)`);
-    check(d.conv && /\w{8,}/.test(d.conv), `conversationId extraído da URL: ${d.conv}`);
+    // o Claude Duet (/duet) não expõe id de conversa: lá a URL é só /duet
+    const convOk = d.conv ? /\w{8,}/.test(d.conv) : !/\/chat\//.test(d.path || "");
+    check(convOk, d.conv ? `conversationId extraído da URL: ${d.conv}`
+      : `sem conversationId (layout "${d.layout || "?"}" não tem id)`);
     check(!/^Você disse|^Claude respondeu/i.test(d.userStart || ""), "texto do usuário sem o rótulo de acessibilidade");
   } else {
     console.log("  (sem conversa aberta: abra uma conversa no Claude e rode de novo para checar a leitura)");
@@ -127,7 +132,9 @@ try {
 
   if (process.env.CLAUDE_SEND) {
     const sent = await P.evaluate(`(() => {
-      const t = document.querySelector('[data-testid="chat-input"]'); if (!t) return false;
+      // chat clássico: [data-testid="chat-input"]; Duet: textarea do composer
+      const t = document.querySelector('[data-testid="chat-input"], textarea, [contenteditable=true]');
+      if (!t) return false;
       t.focus(); return true; })()`);
     check(sent, "campo de texto do Claude encontrado");
     if (sent) {

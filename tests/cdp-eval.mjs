@@ -12,6 +12,7 @@
 //    com `executionContextId` (é assim que se chega ao content script da extensão).
 import { join } from "node:path";
 import { homedir } from "node:os";
+import { readFileSync } from "node:fs";
 
 const PORT = Number(process.env.CDP_PORT || 9337);
 const EXT = join(import.meta.dirname, "..");
@@ -20,7 +21,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const mode = process.argv[2] || "list";
 const arg = process.argv[3];
-const expr = process.argv[4];
+// expressão: inline ou "@caminho/arquivo.js" (para não brigar com aspas do shell)
+const expr = process.argv[4] && process.argv[4].startsWith("@")
+  ? readFileSync(process.argv[4].slice(1), "utf8")
+  : process.argv[4];
 
 function cdp(wsUrl) {
   const ws = new WebSocket(wsUrl); let id = 0; const pending = new Map(); const events = [];

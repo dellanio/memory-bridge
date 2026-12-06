@@ -124,53 +124,83 @@ Layout: `src/background.js` (OAuth, MCP client, sending, history), `src/content.
 
 The adapters live in `src/content.js` (`ADAPTERS`). Run `tests/probe.mjs` with `PROBE_SEND="text"` to see the new structure and adjust the selectors. As of Oct/2026 ChatGPT uses `li[data-message-role=user|assistant]` and marks the finished answer with `data-message-complete`; the old layout (`[data-message-author-role]`) is still supported.
 
-Claude is the pickiest one, and the reason is **virtualization**: `claude.ai` keeps only the last few turns mounted in the DOM (the real total lives in `aria-setsize`), so the adapter reads the last *mounted* exchange. The selectors below were verified against a live signed-in session in Nov/2026:
+Claude is the pickiest one, and the reason is **virtualization**: `claude.ai` keeps only the last few turns mounted in the DOM (the real total lives in `aria-setsize`), so the adapter reads the last *mounted* exchange. It also has **two different layouts** now, and the adapter picks the right one by looking at the DOM. Selectors verified against a live signed-in session in Dec/2026:
+
+**Chat** (`https://claude.ai/chat/<uuid>`):
 
 | What | Selector |
 |---|---|
-| Turn row (role in `data-perf-row="human\|assistant"`) | `[data-testid="transcript-row"]` |
+| Turn row | `[data-testid="transcript-row"]` |
+| Role (`human` = user, `assistant` = Claude) | `[data-perf-row]` — on the row or on the `<article>` inside it |
 | User text | `[data-testid="user-message"]` |
-| Claude text | `[data-perf-reply-text]` (inside `.standard-markdown`) |
+| Claude text | `[data-perf-reply-text]`, else the `.standard-markdown` blocks (the thinking block and the answer are separate blocks) |
 | Streaming | `[data-testid="assistant-message"][data-is-streaming="true"]` |
 | Conversation id | `https://claude.ai/chat/<uuid>` |
 
-Claude renames its `data-testid`s often, so the adapter reads the message from narrow nodes (never from the whole row, which carries the screen-reader label "Você disse:" / "Claude respondeu:") and the popup diagnostic reports which site was matched — a rename shows up instead of failing silently.
+**Claude Duet** (`https://claude.ai/duet`, research preview — a workspace with agents, not the chat):
+
+| What | Selector |
+|---|---|
+| Message row | `[role="article"]` inside `[data-testid="messages-thread"]` |
+| Role | `[data-side="user"]` / `[data-side="agent"]` |
+| Message text | `[data-row-bubble]` (the clock lives in `[data-bubble-time]`, outside the bubble) |
+| Conversation id | none — the URL is just `/duet`, so the dedupe key falls back to the text |
+
+Claude renames its `data-testid`s often, so the adapter reads the message from narrow nodes (never from the whole row, which carries the screen-reader label "Você disse:" / "Claude respondeu:") and the popup diagnostic reports which site was matched — a rename shows up instead of failing silently. The diagnostic also reports `layout` (`chat` or `duet`), so a rename is visible in one glance.
+
+To inspect a live page (logged-in Claude included), run `node tests/probe.mjs <url> --attach`: it connects to the Edge test profile on port 9337 instead of opening a throwaway headless browser, which is the only way through the Cloudflare check.
 
 ### Quando um site mudar o HTML
 
 Os adaptadores ficam em `src/content.js` (`ADAPTERS`). Rode `tests/probe.mjs` com `PROBE_SEND="texto"` para ver a nova estrutura e ajuste os seletores. Em out/2026 o ChatGPT usa `li[data-message-role=user|assistant]` e marca a resposta concluída com `data-message-complete`; o layout antigo (`[data-message-author-role]`) continua suportado.
 
-O Claude é o mais difícil, e o motivo é a **virtualização**: o `claude.ai` mantém montados no DOM só os últimos turnos (o total real está em `aria-setsize`), então o adapter lê a última troca *montada*. Os seletores abaixo foram verificados numa sessão logada real em nov/2026:
+O Claude é o mais difícil, e o motivo é a **virtualização**: o `claude.ai` mantém montados no DOM só os últimos turnos (o total real está em `aria-setsize`), então o adapter lê a última troca *montada*. Ele também tem **dois layouts** hoje, e o adapter escolhe o certo olhando o DOM. Seletores verificados numa sessão logada real em dez/2026:
+
+**Chat** (`https://claude.ai/chat/<uuid>`):
 
 | O quê | Seletor |
 |---|---|
-| Linha da troca (papel em `data-perf-row="human\|assistant"`) | `[data-testid="transcript-row"]` |
+| Linha da troca | `[data-testid="transcript-row"]` |
+| Papel (`human` = usuário, `assistant` = Claude) | `[data-perf-row]` — na linha ou no `<article>` dentro dela |
 | Texto do usuário | `[data-testid="user-message"]` |
-| Texto do Claude | `[data-perf-reply-text]` (dentro de `.standard-markdown`) |
+| Texto do Claude | `[data-perf-reply-text]`, senão os blocos `.standard-markdown` (o raciocínio e a resposta são blocos separados) |
 | Gerando resposta | `[data-testid="assistant-message"][data-is-streaming="true"]` |
 | Id da conversa | `https://claude.ai/chat/<uuid>` |
 
-O Claude renomeia os `data-testid` com frequência, então o adapter lê o texto de nós estreitos (nunca da linha inteira, que carrega o rótulo de leitor de tela "Você disse:" / "Claude respondeu:") e o diagnóstico do popup mostra qual site casou — uma renomeação aparece em vez de falhar em silêncio.
+**Claude Duet** (`https://claude.ai/duet`, research preview — workspace com agentes, não o chat):
+
+| O quê | Seletor |
+|---|---|
+| Linha da mensagem | `[role="article"]` dentro de `[data-testid="messages-thread"]` |
+| Papel | `[data-side="user"]` / `[data-side="agent"]` |
+| Texto da mensagem | `[data-row-bubble]` (o relógio fica em `[data-bubble-time]`, fora da bolha) |
+| Id da conversa | não existe — a URL é só `/duet`, então a chave de dedupe cai para o texto |
+
+O Claude renomeia os `data-testid` com frequência, então o adapter lê o texto de nós estreitos (nunca da linha inteira, que carrega o rótulo de leitor de tela "Você disse:" / "Claude respondeu:") e o diagnóstico do popup mostra qual site casou — uma renomeação aparece em vez de falhar em silêncio. O diagnóstico também mostra o `layout` (`chat` ou `duet`), então a renomeação aparece de relance.
+
+Para inspecionar uma página viva (inclusive o Claude logado), rode `node tests/probe.mjs <url> --attach`: ele se conecta ao Edge de teste na porta 9337 em vez de abrir um navegador headless descartável — é o único jeito de passar pela verificação do Cloudflare.
 
 ---
 
 ## Publication (Edge Add-ons and Chrome Web Store)
 
-- **Edge Add-ons**: public listing live with **1.0.2** (https://microsoftedge.microsoft.com/addons/detail/memory-bridge-para-mem0/hajblgdoncpkaojaklgpmndibhdoaice); **1.1.0** (adds the Claude adapter) is under review and **1.1.2** (data-policy consent + French + Simplified Chinese) is queued behind it. Store ID `0RDCKB8HRMN4`.
-- **Chrome Web Store**: **published** — item `jabbichbmfjhbmpijkpinflnijffkgpe` on account `planoplusdev@gmail.com`, version **1.1.1 live and public** (published 15/11/2026): https://chromewebstore.google.com/detail/memory-bridge-for-mem0/jabbichbmfjhbmpijkpinflnijffkgpe — en-US listing, public contact `contato@dellanio.com`. Version **1.1.2 (French + Simplified Chinese) is Pending review** since 15/11/2026 and publishes automatically once approved. Its own package is `npm run package:chrome` (`minimum_chrome_version: 106`).
+- **Edge Add-ons**: public listing live with **1.0.2** (https://microsoftedge.microsoft.com/addons/detail/memory-bridge-para-mem0/hajblgdoncpkaojaklgpmndibhdoaice); **1.1.0** (adds the Claude adapter) is under review and **1.1.3** (data-policy consent + French + Simplified Chinese + the Claude layout fix) is queued behind it. Store ID `0RDCKB8HRMN4`.
+- **Chrome Web Store**: **published** — item `jabbichbmfjhbmpijkpinflnijffkgpe` on account `planoplusdev@gmail.com`, version **1.1.1 live and public** (published 15/11/2026): https://chromewebstore.google.com/detail/memory-bridge-for-mem0/jabbichbmfjhbmpijkpinflnijffkgpe — en-US listing, public contact `contato@dellanio.com`. Version **1.1.2 (French + Simplified Chinese) is Pending review** since 15/11/2026 and publishes automatically once approved. **1.1.3** (the Claude layout fix) is packaged and waits for the 1.1.2 review to clear — Chrome refuses a new upload while a version is under review. Its own package is `npm run package:chrome` (`minimum_chrome_version: 106`).
 - **Four languages**: the interface ships in English (US), Portuguese (Brazil), French and Simplified Chinese (`_locales/en`, `pt_BR`, `fr`, `zh_CN`); the language follows the browser or can be set in the settings page. The Chrome Web Store accepts one listing per language, so the fr and zh-CN listings are prepared in `store/CHROME-STORE.md`.
 - Both stores share the same `src/`; only the manifest and the distribution channel differ. Route and pitfalls: `store/PARTNER-CENTER.md` (Edge) and `store/CHROME-STORE.md` (Chrome).
-- Still pending: the Edge item is scheduled to get 1.1.2 (the version with the data-policy consent and the French/Chinese translations) as soon as the 1.1.0 review frees the submission queue.
+- Still pending: the Edge item is scheduled to get 1.1.3 (the version with the data-policy consent, the French/Chinese translations and the Claude layout fix) as soon as the 1.1.0 review frees the submission queue.
 - **Claude validated with a signed-in account** (15/11/2026, `tests/e2e-claude.mjs`): the adapter reads the last mounted exchange, extracts the conversation id from the URL, the OAuth sign-in against Mem0 completes, and both the manual button and the automatic mode write the extracted memories to the account (log `status: ok`).
+- **The Claude HTML changed twice since then** (Dec/2026): the chat moved the role attribute to the inner `<article>` and split the answer into `.standard-markdown` blocks, and the new **Claude Duet** (`/duet`) uses a completely different DOM. Version **1.1.3** adapts to both; `tests/e2e-claude.mjs` passes 8/8 on `/chat/<uuid>` and on `/duet`.
 
 ## Publicação (Edge Add-ons e Chrome Web Store)
 
-- **Edge Add-ons**: listagem pública no ar com a **1.0.2** (https://microsoftedge.microsoft.com/addons/detail/memory-bridge-para-mem0/hajblgdoncpkaojaklgpmndibhdoaice); a **1.1.0** (com o adaptador do Claude) está em revisão e a **1.1.2** (consentimento de política de dados + francês e chinês) está na fila atrás dela. Store ID `0RDCKB8HRMN4`.
-- **Chrome Web Store**: **publicada** — item `jabbichbmfjhbmpijkpinflnijffkgpe` na conta `planoplusdev@gmail.com`, versão **1.1.1 no ar e pública** (publicada em 15/11/2026): https://chromewebstore.google.com/detail/memory-bridge-for-mem0/jabbichbmfjhbmpijkpinflnijffkgpe — listagem en-US, contato público `contato@dellanio.com`. A versão **1.1.2 (francês + chinês simplificado) está em revisão** desde 15/11/2026 e entra no ar sozinha depois da aprovação. O pacote próprio é `npm run package:chrome` (`minimum_chrome_version: 106`).
+- **Edge Add-ons**: listagem pública no ar com a **1.0.2** (https://microsoftedge.microsoft.com/addons/detail/memory-bridge-para-mem0/hajblgdoncpkaojaklgpmndibhdoaice); a **1.1.0** (com o adaptador do Claude) está em revisão e a **1.1.3** (consentimento de política de dados + francês e chinês + a correção dos layouts do Claude) está na fila atrás dela. Store ID `0RDCKB8HRMN4`.
+- **Chrome Web Store**: **publicada** — item `jabbichbmfjhbmpijkpinflnijffkgpe` na conta `planoplusdev@gmail.com`, versão **1.1.1 no ar e pública** (publicada em 15/11/2026): https://chromewebstore.google.com/detail/memory-bridge-for-mem0/jabbichbmfjhbmpijkpinflnijffkgpe — listagem en-US, contato público `contato@dellanio.com`. A versão **1.1.2 (francês + chinês simplificado) está em revisão** desde 15/11/2026 e entra no ar sozinha depois da aprovação. A **1.1.3** (correção dos layouts do Claude) está empacotada e espera a revisão da 1.1.2 — o Chrome recusa novo upload enquanto uma versão está em revisão. O pacote próprio é `npm run package:chrome` (`minimum_chrome_version: 106`).
 - **Quatro idiomas**: a interface sai em inglês (EUA), português (Brasil), francês e chinês simplificado (`_locales/en`, `pt_BR`, `fr`, `zh_CN`); o idioma segue o do navegador ou pode ser escolhido na tela de configurações. A Chrome Web Store aceita uma listagem por idioma, então as listagens fr e zh-CN estão prontas em `store/CHROME-STORE.md`.
 - As duas lojas usam o mesmo `src/`; só mudam o manifesto e o canal de distribuição. Roteiro e armadilhas: `store/PARTNER-CENTER.md` (Edge) e `store/CHROME-STORE.md` (Chrome).
-- Pendente: o item do Edge tem a **1.1.2 agendada** (a versão com o consentimento de política de dados e as traduções em francês e chinês) para assim que a revisão da 1.1.0 liberar a fila de submissão.
+- Pendente: o item do Edge tem a **1.1.3 agendada** (a versão com o consentimento de política de dados, as traduções em francês e chinês e a correção dos layouts do Claude) para assim que a revisão da 1.1.0 liberar a fila de submissão.
 - **Claude validado com conta logada** (15/11/2026, `tests/e2e-claude.mjs`): o adapter lê a última troca montada, extrai o id da conversa da URL, o login OAuth no Mem0 fecha e tanto o botão manual quanto o modo automático gravam as memórias extraídas na conta (log `status: ok`).
+- **O HTML do Claude mudou duas vezes desde então** (dez/2026): o chat moveu o atributo de papel para o `<article>` interno e dividiu a resposta em blocos `.standard-markdown`, e o novo **Claude Duet** (`/duet`) usa um DOM completamente diferente. A versão **1.1.3** se adapta aos dois; `tests/e2e-claude.mjs` passa 8/8 em `/chat/<uuid>` e em `/duet`.
 
 ## License
 
