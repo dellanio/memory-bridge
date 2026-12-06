@@ -30,42 +30,40 @@ Roteiro campo a campo para o Painel de controle do desenvolvedor da Chrome Web S
 | `chrome.identity.launchWebAuthFlow` | `src/background.js` (OAuth do Mem0) | 106 |
 | service worker `type: "module"` | `manifest.json` | 91 |
 
-## Estado (15/11/2026)
+## Estado (06/12/2026)
 
-- **PUBLICADO**: o item está no ar, público, com a versão **1.1.1**. O painel mostra
-  **"Published - public"** e a listagem pública responde com o título, a descrição, as
-  capturas e o botão "Add to Chrome".
-- **1.1.2 EM REVISÃO** (enviada em 15/11/2026): acrescenta os idiomas **fr** e **zh_CN** e
-  cria as listagens localizada em francês e em chinês simplificado. Status no painel:
-  **Pending review** (a 1.1.1 continua no ar até a aprovação; a publicação é automática
-  depois dela, porque a opção "publish automatically after review" ficou marcada).
-- **1.1.3 PREPARADA** (06/12/2026): corrige o adapter do Claude, que parou de ler as mensagens
+- **PUBLICADO**: o item está no ar, público, com a versão **1.1.2** (o endpoint de atualização
+  devolve `..._JABBICHBMFJHBMP..._1_1_2_0.crx`). A listagem pública mostra **quatro idiomas**:
+  en, fr, pt-BR e zh-CN.
+- **1.1.3 EM REVISÃO** (submetida em 06/12/2026): corrige o adapter do Claude, que parou de ler as mensagens
   depois que o site mudou (o papel saiu da linha da transcrição, a resposta passou a vir em
   blocos `.standard-markdown` e o **Claude Duet** — `https://claude.ai/duet` — usa um DOM
   totalmente diferente). Validada com conta logada: `tests/e2e-claude.mjs` passa 8/8 no chat
-  clássico e 8/8 no Duet, e a gravação no Mem0 fecha com `status: ok`.
-  **O Chrome não aceita novo upload enquanto uma versão está em revisão**: submeter a 1.1.3
-  só é possível depois que a 1.1.2 for aprovada (ou se a 1.1.2 for cancelada).
+  clássico e 8/8 no Duet, e a gravação no Mem0 fecha com `status: ok`. O painel mostra
+  **Status: Pending review**; a opção "publish automatically after review" ficou marcada, então
+  a 1.1.3 entra no ar sozinha depois da aprovação (a 1.1.2 continua no ar até lá).
+- A submissão levou **a listagem junto** (é o mesmo rascunho do painel): antes de enviar, as
+  quatro listagens (en-US, fr, pt-BR, zh-CN) foram revisadas e salvas.
 - Item: **Memory Bridge for Mem0** — ID `jabbichbmfjhbmpijkpinflnijffkgpe`.
 - Listagem pública: https://chromewebstore.google.com/detail/memory-bridge-for-mem0/jabbichbmfjhbmpijkpinflnijffkgpe
 - Evidência de que está instalável (o endpoint de atualização do Chrome devolve o pacote):
   `https://clients2.google.com/service/update2/crx?response=redirect&prodversion=130.0&acceptformat=crx2,crx3&x=id%3Djabbichbmfjhbmpijkpinflnijffkgpe%26uc`
   → **302** para `clients2.googleusercontent.com/crx/blobs/...` → **200**, ~48 KB,
   arquivo final `..._JABBICHBMFJHBMPIJKPINFLNIJFFKGPE_1_1_1_0.crx` (1.1.1.0).
-- Detalhes públicos que a loja exibe: versão **1.1.1**, atualizado em **12/11/2026**,
-  tamanho 47,27 KiB, 2 idiomas, categoria **Workflow & Planning**, 0 avaliações.
+- Detalhes públicos que a loja exibe: versão **1.1.2**, atualizado em **15/11/2026**,
+  tamanho 47,27 KiB, 4 idiomas, categoria **Workflow & Planning**, 0 avaliações.
   O bloco "Privacy" mostra **Authentication information / Personal communications /
   Website content** e as 3 declarações de uso limitado.
 - Contato público: `contato@dellanio.com` (verificado — o link foi confirmado em 12/11/2026).
-- Pacote no ar: **1.1.1** (17 arquivos, `minimum_chrome_version: 106`).
-- **Próxima versão preparada: 1.1.3** (19 arquivos — os mesmos + `_locales/fr` e
+- Pacote no ar: **1.1.2** (19 arquivos, `minimum_chrome_version: 106`).
+- **Versão em revisão: 1.1.3** (19 arquivos — os mesmos + `_locales/fr` e
   `_locales/zh_CN`) → `dist/memory-bridge-1.1.3-chrome.zip`. Ela traz os quatro idiomas
-  (en, pt_BR, fr, zh_CN) e a correção do adapter do Claude, e precisa de uma nova revisão
-  do Google para entrar no ar (a 1.1.3 só pode ser submetida depois que a 1.1.2 sair de revisão).
-- Listagem en-US: título e summary vêm do pacote; descrição (1.607 caracteres), categoria
-  **Workflow & Planning**, ícone 128×128 (sem alfa), 2 capturas 1280×800 (localizadas e
-  globais), tiles 440×280 e 1400×560, homepage `dellanio.com`, suporte
-  `dellanio.github.io/memory-bridge/`.
+  (en, pt_BR, fr, zh_CN) e a correção do adapter do Claude, e está na revisão do Google
+  desde 06/12/2026 (publicação automática depois da aprovação).
+- Listagem en-US: título e summary vêm do pacote; descrição (1.635 caracteres, com o bloco
+  de consentimento e a frase dos quatro idiomas), categoria **Workflow & Planning**,
+  ícone 128×128 (sem alfa), 2 capturas 1280×800 (localizadas e globais), tiles 440×280 e
+  1400×560, homepage `dellanio.com`, suporte `dellanio.github.io/memory-bridge/`.
 - Privacidade: single purpose + 4 justificativas (storage, identity, DNR, host permissions),
   URL da política de privacidade, tipos de dados marcados (**Website content**, **Personal
   communications**, **Authentication information**) e as 3 certificações marcadas.
@@ -100,6 +98,19 @@ publicação**.
   (`./webstore/devconsole/<publisher>/<item>/edit/privacy`) e só funcionam por clique; abrir a
   URL completa na mão devolve 404 ou cai no painel.
 - **"Why can't I submit?"** lista exatamente o que falta — é o atalho para diagnosticar.
+- **Uma listagem em outro idioma pode existir e estar vazia**: em 06/12/2026 a listagem pt-BR
+  estava criada (título e summary vinham do pacote) mas **sem descrição e sem captura** —
+  e a zh-CN tinha só a primeira captura. O painel não avisa: só a tabela da aba Store
+  listing mostra "Empty" na coluna Description. Confira as **quatro** listagens antes de
+  submeter.
+- **Subir imagem pelo painel**: o `upload_files` do runtime não funciona nos `<input
+  type=file>` do Chrome Web Store (o input fica dentro de um container recolhido e o
+  `FileList` é zerado pelo app assim que o `change` dispara). O contorno que funciona é
+  `run_script` + `DataTransfer`: o PNG vai em base64 dentro do script, o script monta um
+  `File`, injeta no input e dispara o `change`. Dois limites do runtime: **cada script de
+  `run_script` é limitado a 204800 bytes** (um PNG de 357 KB vira ~476 KB de base64, então
+  precisa ir em pedaços acumulados em `window.__upB64`) e o **`page.evaluate` só passa o
+  primeiro argumento** (passar um segundo parâmetro faz ele chegar `undefined`).
 - **O Official URL** só aceita domínios registrados no Search Console dessa conta; sem isso
   o campo rejeita com "This URL is not verified in Google Search Console".
 - **A Publish API do Chrome Web Store** (v1.1) só atualiza itens já existentes e exige OAuth
@@ -159,7 +170,7 @@ HOW IT WORKS
 - Manual mode: saves only when you click.
 - Editable memory filter: tell Mem0 what to remember and what to ignore (by default it skips calculations, greetings and one-off questions).
 - If the Mem0 sign-in drops, the "Reconnect" button redoes the authorization in one click.
-- Interface in English (US) and Portuguese (Brazil).
+- Interface in English (US), Portuguese (Brazil), French and Simplified Chinese.
 
 YOUR ACCOUNT, YOUR DATA
 - The Settings screen opens with a plain-language data policy. Nothing leaves your browser until you tick the consent box and save, and unticking it stops the extension from sending anything.
@@ -171,10 +182,10 @@ YOUR ACCOUNT, YOUR DATA
 Requires a Mem0 account (https://mem0.ai). Independent project, not officially affiliated with Mem0, OpenAI, Google or Anthropic.
 ```
 
-> Esse é o texto **exatamente como está no ar** (verificado na listagem pública em
-> 15/11/2026): cabeçalho em maiúsculas e a frase do consentimento como primeiro bullet de
-> "Your account, your data". O bloco pt-BR abaixo é o texto alternativo, para quando a
-> listagem for trocada de idioma.
+> Esse é o texto **exatamente como foi submetido em 06/12/2026** (a listagem pública ainda
+> mostra a 1.1.2, com a versão anterior da linha "Interface"): cabeçalho em maiúsculas e a
+> frase do consentimento como primeiro bullet de "Your account, your data". O bloco pt-BR
+> abaixo é o texto alternativo, para quando a listagem for trocada de idioma.
 
 ### Português (Brasil) (pt-BR)
 

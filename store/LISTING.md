@@ -4,6 +4,12 @@ Roteiro campo a campo: `store/PARTNER-CENTER.md`.
 Pacote: `dist/memory-bridge-<versão>.zip` (gerado por `npm run package`).
 Imagens: `store/` (geradas por `node tools/store-assets.mjs pt-BR` e `node tools/store-assets.mjs en-US`).
 
+> **Publicado em 06/12/2026 (1.1.3)**: as quatro listagens (en, pt-BR, fr, zh-CN) estão
+> salvas e *Complete* no Partner Center e viajaram com a submissão do pacote. A única
+> diferença em relação aos textos abaixo: **no Edge a descrição em zh-CN usa parênteses
+> ASCII** em volta do URL (`需要 Mem0 账户 (https://mem0.ai)。`) — o validador de URL do
+> painel não aceita a versão com parênteses fullwidth `（ ）`.
+
 ## Propriedades
 
 | Campo | Valor |

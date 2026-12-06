@@ -1,0 +1,19 @@
+Memory Bridge for Mem0 - version 1.1.3.
+
+This update adds the French (fr) and Simplified Chinese (zh_CN) languages to the interface, to the store listing and to the store assets; it adds a plain-language data-policy disclosure with an explicit consent checkbox to the options page, so nothing is sent before the user ticks the box and saves; and it fixes the Claude adapter after claude.ai changed its HTML - the classic chat and the new Claude Duet workspace (https://claude.ai/duet) are both read correctly again.
+
+The extension needs a free Mem0 account (https://app.mem0.ai) to be tested.
+1. After installing, the options page opens with a data-policy disclosure: tick "I have read and agree: the last question and answer may be sent to my Mem0 account, and nothing is sent to the developer" and click "Save". Without that consent the extension refuses to send anything. Then click "Connect" and sign in to Mem0 (OAuth via chrome.identity.launchWebAuthFlow against https://mcp.mem0.ai). Alternatively choose an API key mode ("API key on the MCP server" or "API key") and paste a Mem0 API key.
+2. Fill "User ID" (any text, e.g. "tester") and click "Save".
+3. Open https://chatgpt.com (works without login) and send: "My favorite food is pizza. Reply only: ok".
+4. In automatic mode the "Save to Mem0" button turns green ("Saved") a few seconds after the answer; the toolbar popup lists the memory created. A question with nothing personal (e.g. "What is 12 x 12?") only makes the button blink grey.
+5. The same button is injected on https://gemini.google.com and https://claude.ai. On the classic Claude chat the extension reads the last mounted exchange, and it also works in the Claude Duet workspace (https://claude.ai/duet).
+
+Permissions:
+- storage: settings, consent flag, sign-in token and recent activity, kept only in chrome.storage.local.
+- identity: OAuth sign-in to Mem0 (launchWebAuthFlow).
+- declarativeNetRequestWithHostAccess: one session rule that removes the Origin header only from the extension's own requests to mcp.mem0.ai (the Mem0 MCP server rejects requests that carry an Origin header with HTTP 403).
+- Host permissions https://mcp.mem0.ai/* and https://api.mem0.ai/*: the only servers the extension talks to.
+- Content scripts on chatgpt.com, chat.openai.com, gemini.google.com and claude.ai: read the last question/answer of the open conversation and show the save button.
+
+No data is sent anywhere except to the Mem0 account chosen by the user, and only after the user consents in the extension's own settings. The interface is available in English (US), Portuguese (Brazil), French and Simplified Chinese; the language can be changed at the top of the settings page (it also follows the browser language by default). No remote code is loaded; all code is in the package.

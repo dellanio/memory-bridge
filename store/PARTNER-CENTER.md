@@ -70,9 +70,21 @@ O script empacota, envia o `.zip` para o rascunho (`POST /v1/products/$productID
 
 O **rascunho da listagem (descrição, tiles, capturas) viaja junto da submissão do pacote**: depois de publicar, o botão "Publish" da tela "Store listings" responde *"Can't publish extension as your extension has not been modified since last push"* — sinal de que o metadado novo já foi para a revisão. Ele não é publicado sozinho.
 
-> Histórico: 1.0.2 publicada em 07/10/2026 pela tela. 1.0.3 publicada em 11/11/2026 pela API (upload e publicação `succeeded`); revisão cancelada em 12/11/2026 para liberar a fila. 1.1.0 (Claude) publicada em 12/11/2026 pela API — upload e publicação `succeeded`, status "In review". **1.1.3 (consentimento de política de dados + francês e chinês + correção do Claude) agendada** para quando a revisão da 1.1.0 liberar a fila — ver "Publicação da 1.1.3" abaixo. (A 1.1.2 nunca foi publicada no Edge: foi empacotada, mas o adapter do Claude quebrou com a mudança de HTML de dez/2026, então virou 1.1.3 antes de subir. No Chrome a 1.1.2 já está em revisão.)
+> Histórico: 1.0.2 publicada em 07/10/2026 pela tela. 1.0.3 publicada em 11/11/2026 pela API (upload e publicação `succeeded`); revisão cancelada em 12/11/2026 para liberar a fila. 1.1.0 (Claude) publicada em 12/11/2026 pela API — upload e publicação `succeeded`, status "In review". **1.1.3 (consentimento de política de dados + francês e chinês + correção do Claude) publicada em 06/12/2026 pela API** — upload e publicação `succeeded`, status "In review" (~7 dias úteis). (A 1.1.2 nunca foi publicada no Edge: foi empacotada, mas o adapter do Claude quebrou com a mudança de HTML de dez/2026, então virou 1.1.3 antes de subir. No Chrome a 1.1.2 foi aprovada e está no ar.)
 
-> **Status verificado no Partner Center em 06/12/2026**: 1.1.0 segue **"In review"**, com o aviso da Microsoft *"Microsoft is reviewing your submission currently. Expect to hear back from us in **7 business days**"* (submetida em 12/11/2026 → previsão em torno de **23/11/2026**). A 1.0.2 está **"Live"**. Ou seja: publicar a 1.1.3 agora devolveria `InProgressSubmission`.
+> **Status verificado no Partner Center em 06/12/2026**: a **1.1.0 está "Live"** (a revisão
+> dela foi liberada e a Microsoft a publicou; a listagem pública mostra a 1.1.0). A **1.1.3
+> foi submetida em 06/12/2026** pela API (upload e publicação `succeeded`) e o painel mostra
+> **"UPDATE - Memory Bridge for Mem0 Version 1.1.3 · In review"**, com o aviso *"Microsoft is
+> reviewing your submission currently. Expect to hear back from us in 7 business days"*
+> (≈ 15/12/2026). A fila do Edge está ocupada de novo pela 1.1.3.
+
+> **Conta do Partner Center**: o workspace "Microsoft Edge" só existe na conta **pessoal**
+> `dellanio_web@hotmail.com`. A conta de trabalho
+> (`dellanio_web_hotmail.com#EXT#@dellaniowebhotmail.onmicrosoft.com`) entra no Partner
+> Center, mas a home mostra "No quick starts are available for your workspaces" e
+> `.../dashboard/microsoftedge/products` redireciona para a home — sinal de que não é essa
+> conta. Para trocar: menu "..." → conta → **Sign in with another account**.
 
 ## Etapa 4 — Disponibilidade (Availability)
 
@@ -214,43 +226,59 @@ No remote code is used. The only servers contacted are mcp.mem0.ai and api.mem0.
 
 ---
 
-## Publicação da 1.1.3 (consentimento de política de dados + francês e chinês + correção do Claude) — fazer quando a fila liberar
+## Publicação da 1.1.3 (consentimento de política de dados + francês e chinês + correção do Claude) — FEITA em 06/12/2026
 
-A **1.1.3** já está pronta no repositório (o mesmo `src/` da 1.1.0 mais o bloco de
-consentimento, mais dois idiomas: **fr** e **zh_CN**, mais a correção do adapter do Claude:
-o site mudou o DOM do chat e tem o **Claude Duet** — `https://claude.ai/duet` — com um layout
-completamente diferente, onde a extensão parava de ler as mensagens). Ela está **agendada** para
-quando a revisão da 1.1.0 terminar, porque a API do Edge Add-ons só publica quando **não há
-submissão em revisão** (`InProgressSubmission`).
+A **1.1.3** é o mesmo `src/` da 1.1.0 mais o bloco de consentimento, mais dois idiomas
+(**fr** e **zh_CN**), mais a correção do adapter do Claude (o site mudou o DOM do chat e tem
+o **Claude Duet** — `https://claude.ai/duet` — com um layout completamente diferente, onde a
+extensão parava de ler as mensagens).
 
-**Por que esperar**: a 1.1.0 em revisão é aceitável (a Edge Add-ons não exige consentimento na
-interface) e a política de privacidade publicada cobre as duas versões. Se a fila liberar e
-você quiser a 1.1.3 no ar antes, dá para **cancelar a revisão da 1.1.0** (Extension overview →
-Cancel submission, leva 5–10 min) e publicar na hora — isso troca ~7 dias úteis de espera por
-~7 dias de nova revisão da 1.1.3, sem mudar o resultado final.
+**Publicada em 06/12/2026** pela API (upload `succeeded` + publicação `succeeded`). O painel
+mostra **"UPDATE - Memory Bridge for Mem0 Version 1.1.3 · In review"** e o aviso de ~7 dias
+úteis da Microsoft. A 1.1.0 já estava **Live** quando a 1.1.3 foi enviada — **não foi preciso
+cancelar revisão nenhuma** (a fila estava livre).
 
-**Checklist do momento da publicação**
+**O que foi feito, na ordem**
 
 1. `npm run package` → `dist\memory-bridge-1.1.3.zip` (alvo Edge, sem `minimum_chrome_version`).
-2. Conferir a fila: Extension overview → se ainda houver "In review", **pare** (ou cancele, se
-   a decisão for antecipares).
-3. Atualizar a **listagem** (Store listings) — o rascunho viaja junto da submissão do pacote:
-   - descrição curta e descrição nos **quatro** idiomas (en, pt, fr, zh_CN): os textos novos com
-     a frase do consentimento estão em `store/LISTING.md`;
-   - capturas: trocar a captura de opções pela nova (`store\screenshot-1-options-en.png` /
-     `-pt.png`, 1280×800, agora com o bloco de consentimento) — excluir a antiga e enviar a nova;
-   - tiles 440×280 e 1400×560: podem ser reaproveitados (o texto não mudou).
-4. Publicar pela API:
+2. `npm run publish:edge` (sem `--yes`) → sobe o pacote para o **rascunho** e para aí. É esse
+   passo que faz o Partner Center reconhecer os **quatro** idiomas do pacote.
+3. **Store listings**: adicionar os idiomas que faltavam (*Add a language* → French → Chinese
+   (China)) e preencher cada listagem:
+   - descrição nos **quatro** idiomas (en, pt-BR, fr, zh-CN) com o parágrafo do consentimento
+     e a frase dos quatro idiomas — os textos estão em `store/LISTING.md`;
+   - logo 300×300 (`store\logo-300.png`), tiles 440×280 e 1400×560 e as **duas** capturas
+     1280×800, por idioma (`store\screenshot-1-options-<idioma>.png` e
+     `store\screenshot-2-popup-<idioma>.png`);
+   - **Save draft** em cada listagem. O status só vira *Complete* depois do save (e só depois
+     que a última imagem termina de subir — a interface não avisa quando a imagem ainda está
+     em processamento).
+4. `npm run publish:edge -- --yes --notes "<bloco de notas da 1.1.3>"` → publica. As notas
+   usadas estão em `store/notes-1.1.3.txt` (o script aceita `EDGE_NOTES` no ambiente, que é
+   mais prático no PowerShell do que passar um texto longo na linha de comando).
+5. Conferir: `upload ... succeeded` **e** `publish ... succeeded`; o painel passa a mostrar
+   "UPDATE - Memory Bridge for Mem0 Version 1.1.3 · In review".
 
-```
-npm run publish:edge -- --dry-run
-npm run publish:edge -- --yes --notes "<bloco de notas da 1.1.3 acima, em uma linha por parágrafo>"
-```
+**Armadilhas da tela Store listings (06/12/2026)**
 
-5. Conferir o resultado: `upload ... succeeded` **e** `publish ... succeeded`; o Partner Center
-   passa a mostrar "UPDATE - Memory Bridge for Mem0 Version 1.1.3 · In review".
-6. Se aparecer `InProgressSubmission`, o pacote fica no rascunho: rodar `--yes` de novo quando
-   a fila liberar (o script detecta e sai com código 1, sem anunciar sucesso falso).
+- **A listagem de um idioma novo nasce vazia** e com status *Incomplete*: sem descrição, sem
+  logo, sem capturas. "Complete" aparece quando os três estão lá.
+- **O input de arquivo é escondido** (`height: 0; visibility: hidden`), e o `upload_files` do
+  runtime o recusa (`FILE_UPLOAD_NOT_OBSERVED: selected file count did not match`). O que
+  funciona: tornar o input visível (`style.cssText = 'position:fixed;...;opacity:0.98'`),
+  dar um `aria-label` nele e então chamar `upload_files` com o `ref` devolvido por
+  `query kind="semantic"`. **O upload funciona mesmo com esse erro** — o app processa o
+  arquivo e limpa o input, e é por isso que o runtime não consegue mais contar os arquivos.
+- **Uma imagem por vez**: o input de capturas aceita um arquivo só. Para a segunda captura,
+  clicar em *Add Image* e enviar de novo.
+- **O validador de URL do painel é mais estrito que o do Chrome**: ele extrai URLs do texto da
+  descrição e rejeita a listagem com `The entered URL(s) seem broken or invalid`. No texto em
+  chinês, `（https://mem0.ai）` (parênteses fullwidth) passa; `（` dentro da frase faz o
+  extrator pegar a URL errada. No Edge a descrição em zh-CN foi publicada com parênteses
+  ASCII em volta do URL. A chamada é `GET .../api/UrlCheck?urlValue=<url>` e responde
+  `{"reachable":true}`.
+- O aviso **"Description field(s) require your attention"** é genérico e aparece **também** em
+  listagens *Complete*: ele não é o motivo de uma listagem estar *Incomplete*.
 
 **Declarações de dados**: as do Edge Add-ons não mudam para a 1.1.3 — o destino continua sendo a
 conta Mem0 do próprio usuário. Se o painel perguntar de novo, manter as respostas atuais e
